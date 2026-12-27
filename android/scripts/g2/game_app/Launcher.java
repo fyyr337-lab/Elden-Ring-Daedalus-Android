@@ -574,6 +574,8 @@ public class Launcher extends Activity {
             check(options,"60 FPS","elden_patch_60fps",true);
             note(options,er("Gr 1.0.0 / 1.17.0 · Applied at next launch.","Gr 1.0.0 / 1.17.0 · Aplicados ao iniciar o jogo."));
             LinearLayout effects=card(patches,er("IMAGE EFFECTS","EFEITOS DE IMAGEM"));
+            LinearLayout cheatCard=card(patches,"ЧИТЫ · только 1.17");
+            for(PatchRecipe.EldenCheat cheat:PatchRecipe.EldenCheat.values()) check(cheatCard,cheat.label,cheat.preference,false);
             erPatch(effects,PatchRecipe.EldenEffect.DOF,"Desativar profundidade de campo");
             erPatch(effects,PatchRecipe.EldenEffect.BLOOM,"Desativar brilho difuso (bloom)");
             erPatch(effects,PatchRecipe.EldenEffect.SSAO,"Desativar oclusão de ambiente (SSAO)");
@@ -1641,6 +1643,10 @@ public class Launcher extends Activity {
                             break;
                         default: break;
                     }
+                }
+                PatchRecipe.cheats = java.util.EnumSet.noneOf(PatchRecipe.EldenCheat.class);
+                for (PatchRecipe.EldenCheat cheat : PatchRecipe.EldenCheat.values()) {
+                    if (prefs.getBoolean(cheat.preference,false)) PatchRecipe.cheats.add(cheat);
                 }
                 made = EldenGrass.recipe(new File(dir, g[1]), boot, width, height,
                     elden60, effects, grassLimit(), includedPatches);
