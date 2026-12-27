@@ -59,8 +59,22 @@ constexpr int ControlCount=int(sizeof(Controls)/sizeof(Controls[0]));
 constexpr float LookFullSpeed = 0.5f;
 constexpr float EdgeZone = 0.03f;   // the menu's swipe-in strip (AndroidTouch)
 constexpr double MinHold = 0.09;    // seconds a tapped button stays pressed (a tap can be shorter than a frame)
+// Elden Ring swipe camera: finger travel is queued as "seconds of full stick deflection" and
+// played out over the next frames, so the turn depends on distance, not on speed or frame rate.
+constexpr float SwipeBacklog = 0.25f; // at most this much is still owed after a very fast flick
 
-enum class Kind { None, Button, Dpad, Stick, Look };
+// Hidden control groups (BbSettings::touch_hide).
+bool Hidden(int slot, int mask) {
+    const int bit = slot <= 3 ? 1 : slot <= 7 ? 2 : slot <= 9 ? 16 : slot <= 11 ? 8 :
+                    slot <= 15 ? 4 : slot == 16 ? 32 : 0;
+    return (mask & bit) != 0;
+}
+bool SwipeCamera() {
+    const auto& s = BbSettings::Get();
+    return s.elden_ring && s.er_swipe.load();
+}
+
+enum class Kind { None, Button, Dpad, Stick, Look, Swipe };
 
 double Now() {
     return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -72,6 +86,7 @@ struct Finger {
     bool lifted = false;            // released before MinHold: still pressed until then
     double down_time = 0.0;
     Kind kind = Kind::None;
+    bool floating = false;          // a stick centred where the finger landed (hidden left stick)
     int control = -1;               // Controls index for Kind::Button
     float x0 = 0, y0 = 0;           // where it landed (normalized)
     float x = 0, y = 0;             // where it is
@@ -83,6 +98,7 @@ std::mutex fingers_mutex;
 Finger fingers[10];
 bool was_active = false;
 double last_push = 0.0;
+float swipe_x = 0.0f, swipe_y = 0.0f; // queued camera travel (fingers_mutex)
 
 float Width = 1920.0f, Height = 1080.0f;
 
@@ -172,13 +188,31 @@ void Push(bool neutral) {
                 sticks[3] = int(std::lround(128.0f + dy * 127.0f));
                 break;
             }
+            case Kind::Swipe:
+                sticks[2] = sticks[3] = 128; // a resting finger holds the camera still
+                break;
             case Kind::None:
                 break;
             }
         }
+        const float length = std::hypot(swipe_x, swipe_y);
+        if (!SwipeCamera() || length < 0.02f * dt) {
+            swipe_x = swipe_y = 0.0f;
+        } else {
+            const float speed = std::min(1.0f, length / dt); // 1 = full deflection
+            const float ux = swipe_x / length, uy = swipe_y / length;
+            swipe_x -= ux * speed * dt;
+            swipe_y -= uy * speed * dt;
+            const float dz = std::clamp(BbSettings::Get().er_swipe_deadzone.load(), 0.0f, 0.3f);
+            const float out = dz + (1.0f - dz) * speed; // skip the game's own dead zone
+            sticks[2] = int(std::lround(128.0f + ux * out * 127.0f));
+            sticks[3] = int(std::lround(128.0f + uy * out * 127.0f));
+        }
         for (int& s : sticks) {
             if (s >= 0) s = std::clamp(s, 0, 255);
         }
+    } else {
+        swipe_x = swipe_y = 0.0f;
     }
     runtime_touch_pad(buttons, sticks, l2, r2);
 }
@@ -227,7 +261,7 @@ bool Sprite(int i, ImDrawList* dl, float alpha, bool pressed) {
     return true;
 }
 
-void Draw(float alpha, float scale) {
+void Draw(float alpha, float scale, int hidden = 0, bool swipe = false) {
     const bool custom=CustomPad();
     // Lift contrast at the default opacity, while preserving the slider endpoints.
     if (custom) alpha=std::sqrt(alpha);
@@ -259,6 +293,7 @@ void Draw(float alpha, float scale) {
     }
     const float line = std::max(1.0f, 2.5f * scale * H/1080.0f);
     for (const auto& c : Controls) {
+        if (Hidden(int(&c-Controls), hidden)) continue;
         const ImVec2 centre = Centre(c);
         const bool on = held & c.bit;
         if(custom && Sprite(int(&c-Controls),dl,alpha,on))continue;
@@ -315,6 +350,7 @@ void Draw(float alpha, float scale) {
             {BtnUp,0,-1},{BtnDown,0,1},{BtnLeft,-1,0},{BtnRight,1,0}};
         int key_index=12;
         for(const auto& key:keys) {
+            if (Hidden(key_index, hidden)) break;
             const bool on=held&key.bit;
             const auto& slot=layout.slots[key_index++];
             const float r=slot.w*.5f;
@@ -337,6 +373,7 @@ void Draw(float alpha, float scale) {
     // Twin analogs like the original console layout. No game-specific action names:
     // all three games and their menu prompts keep their real PlayStation mappings.
     for(int side=0;side<2;++side) {
+        if (side ? swipe : Hidden(16, hidden)) continue;
         const float radius=layout.slots[16+side].w*.5f, knob=radius*.5f;
         ImVec2 centre(layout.slots[16+side].x,layout.slots[16+side].y), point=centre;
         bool down=false;
@@ -608,9 +645,10 @@ bool TouchPadEvent(const SDL_Event& event) {
     switch (event.type) {
     case SDL_EVENT_FINGER_DOWN: {
         const float px = event.tfinger.x * Width, py = event.tfinger.y * Height;
+        const int hidden = BbSettings::Get().touch_hide.load();
         int control = -1;
         for (int i = 0; i < ControlCount; ++i) {
-            if (Hits(Controls[i], px, py, scale)) {
+            if (!Hidden(i, hidden) && Hits(Controls[i], px, py, scale)) {
                 control = i;
                 break;
             }
@@ -628,12 +666,26 @@ bool TouchPadEvent(const SDL_Event& event) {
         if (control >= 0) {
             f->kind = Kind::Button;
             f->control = control;
-        } else if (DpadBits(px, py, scale)) {
+        } else if (!Hidden(12, hidden) && DpadBits(px, py, scale)) {
             f->kind = Kind::Dpad;
         } else if (BbSettings::Get().elden_ring) {
             // Use the exact same centres and radii as the two visible bases.
             f->down = false;
+            const bool swipe = SwipeCamera();
+            const bool floating = Hidden(16, hidden) && event.tfinger.x > EdgeZone &&
+                                  event.tfinger.x < 0.5f;
+            const bool camera = swipe && event.tfinger.x >= 0.5f;
+            if (floating || camera) {
+                const Kind kind = camera ? Kind::Swipe : Kind::Stick;
+                for (const auto& other:fingers)
+                    if (other.down && other.kind==kind) return false;
+                f->kind = kind;
+                f->floating = floating;
+                f->down = true;
+                return true;
+            }
             for (int side=0; side<2; ++side) {
+                if ((side == 1 && swipe) || (side == 0 && Hidden(16, hidden))) continue;
                 const auto& base=layout.slots[16+side];
                 const float dx=px-base.x, dy=py-base.y, radius=base.w*.5f;
                 if (radius<=0 || dx*dx+dy*dy>radius*radius) continue;
@@ -658,6 +710,16 @@ bool TouchPadEvent(const SDL_Event& event) {
         if (f->kind == Kind::Look) {
             f->look_dx += event.tfinger.x - f->x;
             f->look_dy += event.tfinger.y - f->y;
+        } else if (f->kind == Kind::Swipe) {
+            const float sensitivity = std::clamp(BbSettings::Get().touch_pad_look.load(), 1.0f, 4.0f);
+            const float full = LookFullSpeed * Height; // pixels per second at 100%
+            swipe_x += (event.tfinger.x - f->x) * Width * sensitivity / full;
+            swipe_y += (event.tfinger.y - f->y) * Height * sensitivity / full;
+            const float length = std::hypot(swipe_x, swipe_y);
+            if (length > SwipeBacklog) {
+                swipe_x *= SwipeBacklog / length;
+                swipe_y *= SwipeBacklog / length;
+            }
         }
         f->x = event.tfinger.x;
         f->y = event.tfinger.y;
@@ -712,14 +774,14 @@ void TouchPadFrame(float width, float height) {
         layout=*activeLayout;
         Width=width; Height=height;
         if(s.elden_ring) for(auto& f:fingers) {
-            if(!f.down || (f.kind!=Kind::Stick && f.kind!=Kind::Look)) continue;
+            if(!f.down || f.floating || (f.kind!=Kind::Stick && f.kind!=Kind::Look)) continue;
             const auto& base=layout.slots[f.kind==Kind::Stick ? 16 : 17];
             f.x0=base.x/width;
             f.y0=base.y/height;
         }
         Push(false);
     }
-    Draw(alpha, layout.scale);
+    Draw(alpha, layout.scale, s.touch_hide.load(), SwipeCamera());
 }
 
 BbTouchLayout::Rect TouchPadMenuRect(float width,float height) {

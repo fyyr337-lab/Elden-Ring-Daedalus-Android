@@ -92,6 +92,13 @@ struct Values {
     std::atomic<float> touch_pad_alpha{0.55f};
     std::atomic<float> touch_pad_scale{1.0f};
     std::atomic<float> touch_pad_look{1.0f}; ///< the camera drag's sensitivity
+#ifdef __ANDROID__
+    std::atomic<bool> er_swipe{true};   ///< Elden Ring: camera by swiping the right half
+#else
+    std::atomic<bool> er_swipe{false};
+#endif
+    std::atomic<float> er_swipe_deadzone{0.12f}; ///< minimum stick output while swiping
+    std::atomic<int> touch_hide{0};     ///< hidden on-screen control groups (bit mask)
     // FSR 4 checks (menu): the provider's auto exposure, the jitter sign it is given.
     std::atomic<bool> fsr4_auto_exposure{true};
     std::atomic<bool> fsr4_invert_jitter{false};

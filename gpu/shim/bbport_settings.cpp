@@ -84,6 +84,12 @@ void Set(Values& v, const std::string& key, const std::string& value) {
         v.er_classic = i == 1;
     } else if (key == "touch_mobile") {
         v.touch_mobile = i != 0;
+    } else if (key == "er_swipe") {
+        v.er_swipe = i != 0;
+    } else if (key == "er_swipe_deadzone") {
+        v.er_swipe_deadzone = Clamp(f, 0.0f, 0.3f);
+    } else if (key == "touch_hide") {
+        v.touch_hide = std::clamp(i, 0, 63);
     } else if (key == "hud_mode") {
         v.hud_mode = std::clamp(i,0,2);
     } else if (key == "hud_position") {
@@ -268,6 +274,8 @@ void Save() {
         if(auto word=v.er_layout[style][i].load())
             std::fprintf(file,"er_layout_%d_%d=%llx\n",style,i,static_cast<unsigned long long>(word));
     if (v.elden_ring) std::fprintf(file,"er_classic=%d\n",int(v.er_classic.load()));
+    std::fprintf(file,"er_swipe=%d\ner_swipe_deadzone=%.2f\ntouch_hide=%d\n",
+                 int(v.er_swipe.load()),v.er_swipe_deadzone.load(),v.touch_hide.load());
     std::fprintf(file,"touch_mobile=%d\nhud_mode=%d\nhud_position=%d\nhud_scale=%.2f\n",int(v.touch_mobile.load()),v.hud_mode.load(),v.hud_position.load(),v.hud_scale.load());
     // Read by run.sh at start.
     std::fprintf(file, "live_resolution=%s\n", v.live_resolution < 0 ? "auto"

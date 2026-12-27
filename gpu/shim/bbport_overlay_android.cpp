@@ -324,12 +324,35 @@ void AndroidMenu(float base_scale, float frame_ms, bool& keep_open) {
             Slider("Size",s.touch_pad_scale,.6f,1.6f,true);
             if (!s.elden_ring) Toggle("Swipe camera (instead of analog)",s.touch_mobile);
             if (!s.elden_ring) Slider("Camera drag sensitivity",s.touch_pad_look,.25f,4.f);
+            if (s.elden_ring) {
+                Section("Камера");
+                Toggle("Свайп вместо правого стика",s.er_swipe);
+                ImGui::BeginDisabled(!s.er_swipe);
+                Slider("Чувствительность камеры",s.touch_pad_look,1.f,4.f,true);
+                Slider("Минимальный отклик (мёртвая зона)",s.er_swipe_deadzone,0.f,.3f,true);
+                ImGui::EndDisabled();
+                Section("Показывать на экране");
+                const struct { const char* label; int bit; } groups[]={
+                    {"Треугольник, круг, крест, квадрат",1},{"L1, L2, R1, R2",2},{"Крестовина",4},
+                    {"L3, R3",8},{"PAD и пауза",16},{"Левый мини-джойстик",32}};
+                for (const auto& group:groups) {
+                    std::atomic<bool> shown{(s.touch_hide.load() & group.bit)==0};
+                    Toggle(group.label,shown);
+                    Store(s.touch_hide, shown ? s.touch_hide.load() & ~group.bit
+                                              : s.touch_hide.load() | group.bit);
+                }
+                Note("Скрытые кнопки не нажимаются. Без левого джойстика водите пальцем по левой половине.");
+            }
             if(s.elden_ring) {
                 if(ImGui::Button(BbLocale::Text("Reset controls"),{-1,0})) {
                     Store(s.touch_pad_alpha,.55f);
                     Store(s.touch_pad_scale,1.f);
                     ResetTouchProfile();
                     Store(s.er_classic,false);
+                    Store(s.er_swipe,true);
+                    Store(s.er_swipe_deadzone,.12f);
+                    Store(s.touch_pad_look,1.f);
+                    Store(s.touch_hide,0);
                     Changed();
                 }
             } else Note("Left: movement. Right: camera.");

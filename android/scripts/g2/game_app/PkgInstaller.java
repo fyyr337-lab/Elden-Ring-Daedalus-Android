@@ -198,6 +198,17 @@ final class PkgInstaller {
    }catch(Exception ignored){}
   }
   if(path!=null){File file=new File(path).getCanonicalFile();if(file.toPath().startsWith(new File("/storage").getCanonicalFile().toPath()))return file;}
-  throw new IOException(text("Select a local folder or PKG. Cloud files do not support direct installation.", "Selecione uma pasta ou PKG local. Arquivos em nuvem não permitem instalação direta."));
+  // Some phone file pickers answer with their own provider, which cannot be turned into a path.
+  // The app has all-files access, so fall back to a fixed folder: /EldenPS4/<one>.pkg -> /EldenPS4/game/
+  File fixed=new File(Environment.getExternalStorageDirectory(),"EldenPS4");
+  if(directory){
+   File games=new File(fixed,"game");
+   if(games.isDirectory()||games.mkdirs())return games.getCanonicalFile();
+  }else{
+   File[] found=fixed.listFiles((dir,name)->name.toLowerCase(java.util.Locale.ROOT).endsWith(".pkg"));
+   if(found!=null&&found.length==1&&found[0].canRead())return found[0].getCanonicalFile();
+  }
+  throw new IOException("Cannot use this "+(directory?"folder":"PKG")+" (provider: "+uri.getAuthority()+"). "
+    +"Allow all files access and keep exactly one .pkg in the EldenPS4 folder.");
  }
 }
