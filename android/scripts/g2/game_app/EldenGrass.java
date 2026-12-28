@@ -11,8 +11,8 @@ import java.util.Set;
 
 /** Parameterize the verified grass recipe. Never edit the executable or the boot file. */
 final class EldenGrass {
-    static final List<Integer> LEVELS = List.of(4096,2048);
-    static int normalize(int saved) { return saved == 2048 ? 2048 : 4096; }
+    static final List<Integer> LEVELS = List.of(16384,2048); // 16384 is the game's own limit
+    static int normalize(int saved) { return saved == 2048 ? 2048 : 16384; }
 
     // Run before saving the preparation stamp. Probe every patch location,
     // including the optional effects, without applying the probe to the game.
@@ -32,7 +32,7 @@ final class EldenGrass {
         }
         List<String> labels = new ArrayList<>();
         if (recipe(executable, boot, 1280, 720, true,
-                   EnumSet.allOf(PatchRecipe.EldenEffect.class), 4096, labels) == null) return null;
+                   EnumSet.allOf(PatchRecipe.EldenEffect.class), 16384, labels) == null) return null;
         return labels.get(0);
     }
 
