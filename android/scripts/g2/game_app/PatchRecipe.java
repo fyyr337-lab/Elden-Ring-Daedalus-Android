@@ -133,44 +133,26 @@ final class PatchRecipe {
         }
     }
 
-    // 01.17 only. Bytes from GoldHEN_Cheat_Repository (Pharaoh2k, Rizla, Fullcodes); each
-    // write is applied only if the game's original bytes match.
+    // 01.17 only, for the executable this app accepts (SELF_117). Addresses were located in that
+    // executable; OneShot sits two bytes after PlayerNoDeath in the game's ChrDbgFlags.
+    // Each write is applied only if the original bytes match.
     enum EldenCheat {
         NO_DEATH("er_cheat_no_death", "Бессмертие",
-            new EldenWrite(0x0123ccf2L, "75e1", "74e1")),
-        RUNES("er_cheat_runes", "Бесконечные руны",
-            new EldenWrite(0x01668959L, "4129c8", "31c990")),
-        MATERIALS("er_cheat_materials", "Крафт и улучшение без материалов",
-            new EldenWrite(0x0166982cL, "440f4fe0", "90909090"),
-            new EldenWrite(0x016a6760L, "443b430c", "4c39c390")),
-        STEALTH("er_cheat_stealth", "Скрытность",
-            new EldenWrite(0x010ecf45L, "80bfba00000000", "80bfba00000001")),
-        STAMINA("er_cheat_stamina", "Бесконечная выносливость (эксперим.)",
-            new EldenWrite(0x038efc60L, "00000000000000000000000000000000000000000000000000", "4983fb007507418b856801000041898564010000e9060b95fd"),
-            new EldenWrite(0x01240778L, "41898564010000", "e9e3f46a029090")),
-        FP("er_cheat_fp", "Бесконечный FP (эксперим.)",
-            new EldenWrite(0x038efc80L, "00000000000000000000000000000000000000000000000000", "4983fb007507418b855c01000041898558010000e9b50695fd"),
-            new EldenWrite(0x01240347L, "41898558010000", "e934f96a029090")),
+            new EldenWrite(0x0123dba2L, "75e1", "74e1")),
         ONE_HIT("er_cheat_one_hit", "Убийство с одного удара (эксперим.)",
-            new EldenWrite(0x038efb00L, "00000000000000000000000000000000000000000000000000", "498b8790010000488b0048a36000e00300000000e9bfa11cfe"),
-            new EldenWrite(0x01ab9cceL, "498b8790010000488b00", "e92d5ee3019090909090"),
-            new EldenWrite(0x038efb20L, "000000000000000000000000000000000000000000000000", "488b809001000053488b1848891d3e0551005be9b53dc4fd"),
-            new EldenWrite(0x015338e6L, "488b8090010000", "e935c23b029090"),
-            new EldenWrite(0x038efb40L, "00000000000000000000000000000000000000000000", "48a38000e0030000000080b8b017000000e9bea7a2fd"),
-            new EldenWrite(0x0131a30dL, "80b8b017000000", "e92e585d029090"),
-            new EldenWrite(0x038efb60L, "00000000000000000000000000000000000000", "80b9b01700000048890d22055100e97faea2fd"),
-            new EldenWrite(0x0131a9ebL, "80b9b017000000", "e970515d029090"),
-            new EldenWrite(0x038efb80L, "00000000000000000000000000000000000000000000", "8a83f808000051418b0e890d1005510059e9036360ff"),
-            new EldenWrite(0x02ef5e93L, "8a83f8080000", "e9e89c9f0090"),
-            new EldenWrite(0x038efba0L, "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "483b3db9045100741d483b3dc004510074244883fa00742e66833d4000000000742431f6eb2066833d3a0000000074168bb74c01000066833d320000000074068bb74c01000089b748010000e97fce94fd"),
-            new EldenWrite(0x0123ca6aL, "89b748010000", "e931316b0290"),
-            new EldenWrite(0x038efd20L, "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "5048a18000e003000000004939c6741a48a19000e003000000004939c67416a176fd8e0300000000eb16a17afd8e0300000000eb0ba17efd8e0300000000eb0041898608180000c4c17a59860818000058e9d13892fd0000803f0000803f0000803f"),
-            new EldenWrite(0x0121363eL, "c4c17a598608180000", "e9ddc66d0290909090"),
-            new EldenWrite(0x038efe00L, "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "48833db802510000746351488b0dae02510080390159755583bd04fcffff007f14d98504fcffffd8354d000000d99d04fcffffeb38d98500fcffffd80d41000000d99d00fcffffd98508fcffffd80d2f000000d99d08fcffffd98504fcffffd80d19000000d99d04fcffffeb00c5f8108d00fcffffe97fe8f3fe0000803f0000803f0000803f"),
-            new EldenWrite(0x0282e6f1L, "c5f8108d00fcffff", "e90a170c01909090"),
-            new EldenWrite(0x038efe90L, "00000000000000000000000000000000000000000000000000000000000000", "c683d20100000150488d83d201000048a3c000e0030000000058e9bc4791fd"),
-            new EldenWrite(0x01204664L, "80b8d101000000", "e927b86e029090"),
-            new EldenWrite(0x038efc00L, "00000000", "01000000"));
+            new EldenWrite(0x041698eaL, "00", "01")),
+        RUNES("er_cheat_runes", "Бесконечные руны",
+            new EldenWrite(0x0166a969L, "4129c8", "31c990")),
+        MATERIALS("er_cheat_materials", "Крафт и улучшение без материалов",
+            new EldenWrite(0x0166b83cL, "440f4fe0", "90909090"),
+            new EldenWrite(0x016a8780L, "443b430c", "4c39c390")),
+        STEALTH("er_cheat_stealth", "Скрытность",
+            new EldenWrite(0x010ed9d5L, "80bfba00000000", "80bfba00000001")),
+        STAMINA("er_cheat_stamina", "Бесконечная выносливость (эксперим.)",
+            new EldenWrite(0x012413caL, "83fbce488d45ec480f4dc18b00", "418b8668010000660f1f440000"),
+            new EldenWrite(0x0124163fL, "418b8d6401000039c14889d0480f4fc683f99c490f4cc68b00", "418b8568010000660f1f840000000000660f1f840000000000")),
+        FP("er_cheat_fp", "Бесконечный FP (эксперим.)",
+            new EldenWrite(0x0124120fL, "418b8d5801000039c14889d0480f4fc685c9490f48c68b00", "418b855c010000660f1f8400000000000f1f840000000000"));
 
         final String preference, label;
         final List<EldenWrite> writes;
