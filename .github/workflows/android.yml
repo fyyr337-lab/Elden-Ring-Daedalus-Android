@@ -48,6 +48,19 @@ jobs:
           key: android-native-v1-${{ runner.os }}-${{ hashFiles('android/scripts/build_all.sh', 'android/scripts/port-arm64/**', '.gitmodules') }}
           restore-keys: |
             android-native-v1-${{ runner.os }}-
+      - name: Prepare private Android signing key
+        shell: bash
+        env:
+          SIGNING_P12: ${{ secrets.ELDEN_KEYSTORE_BASE64 }}
+          SIGNING_PASSWORD: ${{ secrets.ELDEN_KEYSTORE_PASSWORD }}
+        run: |
+          set -eu
+          umask 077
+          test -n "$SIGNING_P12" && test -n "$SIGNING_PASSWORD" || { echo "::error::Add the ELDEN_KEYSTORE_BASE64 and ELDEN_KEYSTORE_PASSWORD secrets"; exit 1; }
+          printf '%s' "$SIGNING_P12" | base64 --decode > "$KEYSTORE"
+          printf '%s' "$SIGNING_PASSWORD" > "$RUNNER_TEMP/elden-signing-password"
+          echo "KEYSTORE_PASS=file:$RUNNER_TEMP/elden-signing-password" >> "$GITHUB_ENV"
+          keytool -exportcert -keystore "$KEYSTORE" -storepass:env SIGNING_PASSWORD -alias androiddebugkey | sha256sum | grep -q '^d020c34fd324533babf123a13cbf4bb4030f437c2c7118e2e781d9bcafef2f28 ' || { echo "::error::The signing secrets do not match the expected key"; exit 1; }
       - name: Build Android APK
         shell: bash
         run: |
